@@ -1,64 +1,36 @@
-# Duygu Analiz Uygulaması
+# Sentiment Analysis App (FastAPI)
 
-## Genel Bakış
-Duygu Analiz Uygulaması, kullanıcıların bir CSV dosyasını yüklemesine, bir sütun seçmesine, metin verilerini ön işlemesine, verileri görselleştirmesine, duygu analizi yapmasına ve çeşitli makine öğrenimi modelleri kullanarak tahminler yapmasına olanak tanıyan bir Tkinter tabanlı grafik kullanıcı arayüzü (GUI) uygulamasıdır.
+Bu sürüm, eski Tkinter GUI yerine modern bir FastAPI tabanlı web servis ve basit bir web arayüzü içerir.
 
 ## Özellikler
-- CSV dosyası yükleyin
-- Analiz için bir sütun seçin
-- Metin verilerini ön işleyin
-- Verileri çubuk grafiği ve kelime bulutu kullanarak görselleştirin
-- Duygu analizi yapın
-- Lojistik Regresyon, Random Forest ve K-En Yakın Komşu (KNN) modelleri kullanarak tahminler yapın
-- Rastgele bir inceleme örneğinin ham ve ön işlenmiş halini görüntüleyin
+- CSV yükleme (metin sütunu seçimi)
+- TF‑IDF tabanlı metin vektörleştirme
+- LogReg / RandomForest / KNN ile eğitim ve doğruluk raporu
+- Tek metin üzerinden tahmin
+- Wordcloud ve en sık kelimeler görselleştirmeleri
 
 ## Gereksinimler
-- Python 3.x
-- pandas
-- nltk
-- scikit-learn
-- wordcloud
-- matplotlib
-- tkinter
+```
+pip install -r requirements.txt
+```
 
-## Kurulum
-1. Gerekli kütüphaneleri yükleyin:
-    ```bash
-    pip install pandas nltk scikit-learn wordcloud matplotlib tkinter
-    ```
+CSV, metin sütununun yanında ikili hedef sütunu `label` (0/1) içermelidir.
 
-2. Script'i yerel makinenize indirin veya klonlayın.
+## Çalıştırma
+Geliştirme sunucusu:
+```
+uvicorn app.main:app --reload --port 8000 --app-dir .
+```
 
-## Kullanım
-1. Uygulamayı çalıştırmak için terminalden şu komutu çalıştırın:
-    ```bash
-    python sentiment_analysis_app.py
-    ```
+Arayüz: http://localhost:8000/
 
-2. Uygulama açıldıktan sonra:
-    - "CSV Dosyası Yükle" butonuna tıklayarak bir CSV dosyası seçin.
-    - Analiz etmek istediğiniz sütunun adını giriş kutusuna girin ve "Devam Et" butonuna tıklayın.
-    - Verileri görselleştirmek için "Barplot Göster" veya "Wordcloud Göster" butonlarına tıklayın.
-    - Duygu analizi yapmak için "Duygu Analizi Yap" butonuna tıklayın.
-    - Tahminler yapmak için "Logistic Regression Tahmini", "Random Forest Tahmini" veya "KNN Tahmini" butonlarına tıklayın.
-    - Rastgele bir incelemenin ham ve ön işlenmiş hallerini görüntülemek için tahmin butonlarına tıkladıktan sonra bilgi kutusunda incelemeleri görün.
+API uçları:
+- `POST /api/upload` (multipart): alanlar `csv` (dosya), `text_column`
+- `POST /api/train`: `{ "model": "logreg|rf|knn", "test_size": 0.2 }`
+- `POST /api/predict`: `{ "text": "...", "model": "logreg|rf|knn" }`
+- `GET /api/wordcloud`, `GET /api/barplot`
 
-## Kod Açıklaması
-Uygulama kodu `SentimentAnalysisApp` sınıfında yer almaktadır. Bu sınıfın metodları şunlardır:
-- `__init__(self, root)`: Uygulamanın ana bileşenlerini ve başlangıç ayarlarını tanımlar.
-- `load_csv(self)`: CSV dosyasını yükler ve analiz edilecek kolonu seçer.
-- `continue_analysis(self)`: Seçilen kolonda analiz işlemlerine devam eder.
-- `preprocess_data(self)`: Metin verilerini ön işler.
-- `show_barplot(self)`: En sık geçen kelimelerin çubuk grafiğini gösterir.
-- `show_wordcloud(self)`: Kelime bulutunu gösterir.
-- `sentiment_analysis(self)`: Duygu analizi yapar.
-- `predict_logistic(self)`: Lojistik Regresyon modeli kullanarak tahmin yapar.
-- `predict_rf(self)`: Random Forest modeli kullanarak tahmin yapar.
-- `predict_knn(self)`: KNN modeli kullanarak tahmin yapar.
+## Notlar
+- Model ve veri sunucu belleğinde tutulur; kalıcılık istenirse `joblib` ile disk kaydı eklenebilir.
+- Gelişmiş metin ön işleme (stopwords, lemmatization) için NLTK/Trankit entegrasyonu eklenebilir.
 
-## Lisans
-Bu proje MIT Lisansı ile lisanslanmıştır. Daha fazla bilgi için `LICENSE` dosyasına bakın.
-
----
-
-Bu README dosyasını projenizin kök dizinine `README.md` adıyla kaydedebilirsiniz. Bu dosya, projeyi klonlayan veya indiren kullanıcıların projeyi kolayca anlamalarına ve kullanmalarına yardımcı olacaktır.

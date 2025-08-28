@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sentiment Analysis App</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; color: #1f2937; }
+      h1 { font-size: 1.6rem; }
+      .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+      label { display:block; margin-top: .5rem; font-weight: 600; }
+      input[type="text"], textarea { width: 100%; padding: .5rem; border: 1px solid #d1d5db; border-radius: 6px; }
+      input[type="file"] { margin-top: .5rem; }
+      button { background: #2563eb; color: white; border: 0; padding: .5rem .9rem; border-radius: 6px; cursor: pointer; }
+      button.secondary { background: #6b7280; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      img { max-width: 100%; border: 1px solid #e5e7eb; border-radius: 6px; }
+      .muted { color: #6b7280; font-size: .9rem; }
+      pre { background: #f3f4f6; padding: .5rem; border-radius: 6px; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>Duygu Analizi (FastAPI)</h1>
+
+    <div class="card">
+      <h3>1) CSV Yükle</h3>
+      <form id="upload-form">
+        <label>CSV Dosyası</label>
+        <input type="file" name="csv" accept=".csv" required />
+        <label>Metin Sütunu</label>
+        <input type="text" name="text_column" placeholder="ör. review_text" required />
+        <p class="muted">CSV içinde ayrıca 0/1 değerli 'label' sütunu bulunmalı.</p>
+        <button type="submit">Yükle</button>
+      </form>
+      <pre id="upload-result"></pre>
+    </div>
+
+    <div class="card">
+      <h3>2) Modeli Eğit</h3>
+      <label>Model</label>
+      <select id="model">
+        <option value="logreg">Logistic Regression</option>
+        <option value="rf">Random Forest</option>
+        <option value="knn">KNN</option>
+      </select>
+      <button id="train">Eğit</button>
+      <pre id="train-result"></pre>
+    </div>
+
+    <div class="card">
+      <h3>3) Tahmin</h3>
+      <label>Metin</label>
+      <textarea id="predict-text" rows="3" placeholder="Bir değerlendirme yazın..."></textarea>
+      <button id="predict">Tahmin Et</button>
+      <pre id="predict-result"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Görselleştirme</h3>
+      <div class="row">
+        <div>
+          <p>Kelime Bulutu</p>
+          <img id="wc" src="/api/wordcloud" onerror="this.style.display='none'" />
+        </div>
+        <div>
+          <p>Top Kelimeler</p>
+          <img id="bar" src="/api/barplot" onerror="this.style.display='none'" />
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const byId = (id) => document.getElementById(id);
+
+      // Upload CSV
+      byId('upload-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const data = new FormData(form);
+        const res = await fetch('/api/upload', { method: 'POST', body: data });
+        const json = await res.json();
+        byId('upload-result').textContent = JSON.stringify(json, null, 2);
+        // refresh visuals
+        byId('wc').src = '/api/wordcloud?ts=' + Date.now();
+        byId('bar').src = '/api/barplot?ts=' + Date.now();
+      });
+
+      // Train
+      byId('train').addEventListener('click', async () => {
+        const model = byId('model').value;
+        const res = await fetch('/api/train', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model })
+        });
+        const json = await res.json();
+        byId('train-result').textContent = JSON.stringify(json, null, 2);
+      });
+
+      // Predict
+      byId('predict').addEventListener('click', async () => {
+        const text = byId('predict-text').value;
+        const model = byId('model').value;
+        const res = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, model })
+        });
+        const json = await res.json();
+        byId('predict-result').textContent = JSON.stringify(json, null, 2);
+      });
+    </script>
+  </body>
+  </html>
+
