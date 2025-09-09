@@ -6,6 +6,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 import io
+import matplotlib
+# Use non-interactive backend for server environments
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
 
@@ -114,6 +117,8 @@ def barplot(top_k: int = 20):
 
     fig, ax = plt.subplots(figsize=(10, 5))
     ax.bar(words, counts)
+    # Ensure ticks align with labels to avoid warnings
+    ax.set_xticks(range(len(words)))
     ax.set_xticklabels(words, rotation=45, ha="right")
     ax.set_title("Top token frequencies")
     fig.tight_layout()

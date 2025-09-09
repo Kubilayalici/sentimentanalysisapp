@@ -86,11 +86,13 @@ def predict_text(model_name: str, text: str) -> Tuple[int, float | None]:
         raise RuntimeError(f"Model '{model_name}' not trained. Train it first.")
 
     pipe = STATE.models[model_name]
-    label = int(pipe.predict([text])[0])
+    # Apply same basic preprocessing as training to avoid train/infer mismatch
+    processed = basic_preprocess(pd.Series([text]))
+    label = int(pipe.predict(processed)[0])
 
     proba = None
     if hasattr(pipe, "predict_proba"):
-        probs = pipe.predict_proba([text])[0]
+        probs = pipe.predict_proba(processed)[0]
         proba = float(np.max(probs))
 
     return label, proba

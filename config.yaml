@@ -1,5 +1,5 @@
 data:
-  csv_path: data/amazon_reviews_labeled.csv
+  csv_path: data/sample.csv
   text_column: text
   label_column: label
 
