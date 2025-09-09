@@ -72,42 +72,81 @@
     <script>
       const byId = (id) => document.getElementById(id);
 
+      const setDisabled = (disabled) => {
+        // Upload form controls
+        const uploadForm = byId('upload-form');
+        uploadForm.querySelectorAll('input,button').forEach(el => el.disabled = disabled);
+        // Train/predict controls
+        const modelSel = byId('model');
+        if (modelSel) modelSel.disabled = disabled;
+        const trainBtn = byId('train');
+        if (trainBtn) trainBtn.disabled = disabled;
+        const predictBtn = byId('predict');
+        if (predictBtn) predictBtn.disabled = disabled;
+        const predictText = byId('predict-text');
+        if (predictText) predictText.disabled = disabled;
+      };
+
       // Upload CSV
       byId('upload-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const form = e.target;
         const data = new FormData(form);
-        const res = await fetch('/api/upload', { method: 'POST', body: data });
-        const json = await res.json();
-        byId('upload-result').textContent = JSON.stringify(json, null, 2);
-        // refresh visuals
-        byId('wc').src = '/api/wordcloud?ts=' + Date.now();
-        byId('bar').src = '/api/barplot?ts=' + Date.now();
+        byId('upload-result').textContent = 'Yükleniyor...';
+        setDisabled(true);
+        try {
+          const res = await fetch('/api/upload', { method: 'POST', body: data });
+          const text = await res.text();
+          let json;
+          try { json = JSON.parse(text); } catch { json = { error: text || 'Bilinmeyen hata' }; }
+          byId('upload-result').textContent = JSON.stringify(json, null, 2);
+          // refresh visuals
+          byId('wc').src = '/api/wordcloud?ts=' + Date.now();
+          byId('bar').src = '/api/barplot?ts=' + Date.now();
+        } catch (err) {
+          byId('upload-result').textContent = JSON.stringify({ error: String(err) }, null, 2);
+        } finally {
+          setDisabled(false);
+        }
       });
 
       // Train
       byId('train').addEventListener('click', async () => {
         const model = byId('model').value;
-        const res = await fetch('/api/train', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model })
-        });
-        const json = await res.json();
-        byId('train-result').textContent = JSON.stringify(json, null, 2);
+        byId('train-result').textContent = 'Eğitiliyor...';
+        setDisabled(true);
+        try {
+          const res = await fetch('/api/train', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model })
+          });
+          const text = await res.text();
+          let json;
+          try { json = JSON.parse(text); } catch { json = { error: text || 'Bilinmeyen hata' }; }
+          byId('train-result').textContent = JSON.stringify(json, null, 2);
+        } catch (err) {
+          byId('train-result').textContent = JSON.stringify({ error: String(err) }, null, 2);
+        } finally {
+          setDisabled(false);
+        }
       });
 
       // Predict
       byId('predict').addEventListener('click', async () => {
         const text = byId('predict-text').value;
         const model = byId('model').value;
-        const res = await fetch('/api/predict', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, model })
-        });
-        const json = await res.json();
-        byId('predict-result').textContent = JSON.stringify(json, null, 2);
+        try {
+          const res = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, model })
+          });
+          const json = await res.json();
+          byId('predict-result').textContent = JSON.stringify(json, null, 2);
+        } catch (err) {
+          byId('predict-result').textContent = JSON.stringify({ error: String(err) }, null, 2);
+        }
       });
     </script>
   </body>

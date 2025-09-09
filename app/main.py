@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
+from pathlib import Path
 
 from .schemas import (
     UploadResponse,
@@ -42,12 +43,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+# Use absolute path for static directory
+ROOT = Path(__file__).resolve().parents[1]
+STATIC_DIR = ROOT / "static"
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    with open("static/index.html", "r", encoding="utf-8") as f:
+    index_path = STATIC_DIR / "index.html"
+    with open(index_path, "r", encoding="utf-8") as f:
         return f.read()
 
 
@@ -128,6 +133,7 @@ def barplot(top_k: int = 20):
     buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
 
+
 @app.post("/api/save_model", response_model=SaveModelResponse)
 def api_save_model(req: SaveModelRequest):
     try:
@@ -144,3 +150,9 @@ def api_load_model(req: LoadModelRequest):
         return LoadModelResponse(model=req.model, path=path)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/reset")
+def api_reset():
+    STATE.clear()
+    return {"status": "reset"}
