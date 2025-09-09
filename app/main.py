@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
@@ -9,9 +9,26 @@ import io
 import matplotlib.pyplot as plt
 from wordcloud import WordCloud
 
-from .schemas import UploadResponse, TrainRequest, TrainResponse, PredictRequest, PredictResponse
+from .schemas import (
+    UploadResponse,
+    TrainRequest,
+    TrainResponse,
+    PredictRequest,
+    PredictResponse,
+    SaveModelRequest,
+    SaveModelResponse,
+    LoadModelRequest,
+    LoadModelResponse,
+)
 from .state import STATE
-from .services import load_dataframe_from_csv_bytes, set_dataset, train_model, predict_text
+from .services import (
+    load_dataframe_from_csv_bytes,
+    set_dataset,
+    train_model,
+    predict_text,
+    save_model,
+    load_model,
+)
 
 app = FastAPI(title="Sentiment Analysis App", version="1.0")
 
@@ -51,7 +68,10 @@ async def upload(csv: UploadFile = File(...), text_column: str = Form(...)):
 def train(req: TrainRequest):
     try:
         name, acc = train_model(req.model, req.test_size, req.random_state)
-        return TrainResponse(model=name, accuracy=acc)
+        saved_path = None
+        if req.save:
+            saved_path = save_model(req.model, req.save_path)
+        return TrainResponse(model=name, accuracy=acc, saved_path=saved_path)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -75,7 +95,7 @@ def wordcloud():
     img_bytes = io.BytesIO()
     wc.to_image().save(img_bytes, format="PNG")
     img_bytes.seek(0)
-    return FileResponse(img_bytes, media_type="image/png")
+    return StreamingResponse(img_bytes, media_type="image/png")
 
 
 @app.get("/api/barplot")
@@ -101,5 +121,21 @@ def barplot(top_k: int = 20):
     fig.savefig(buf, format="png")
     plt.close(fig)
     buf.seek(0)
-    return FileResponse(buf, media_type="image/png")
+    return StreamingResponse(buf, media_type="image/png")
 
+@app.post("/api/save_model", response_model=SaveModelResponse)
+def api_save_model(req: SaveModelRequest):
+    try:
+        path = save_model(req.model, req.path)
+        return SaveModelResponse(path=path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/load_model", response_model=LoadModelResponse)
+def api_load_model(req: LoadModelRequest):
+    try:
+        path = load_model(req.model, req.path)
+        return LoadModelResponse(model=req.model, path=path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

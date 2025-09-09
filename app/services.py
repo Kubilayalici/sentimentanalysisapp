@@ -13,6 +13,9 @@ from sklearn.pipeline import make_pipeline
 from sklearn.metrics import accuracy_score
 
 from .state import STATE
+from .preprocessing import basic_preprocess as pp_basic
+from pathlib import Path
+import joblib
 
 
 def load_dataframe_from_csv_bytes(csv_bytes: bytes) -> pd.DataFrame:
@@ -22,8 +25,8 @@ def load_dataframe_from_csv_bytes(csv_bytes: bytes) -> pd.DataFrame:
 
 
 def basic_preprocess(text_series: pd.Series) -> pd.Series:
-    # Minimal preprocessing: lowercase and strip
-    return text_series.astype(str).str.lower().str.strip()
+    # Backward-compatible wrapper around new preprocessing module
+    return pp_basic(text_series, use_stopwords=False)
 
 
 def set_dataset(df: pd.DataFrame, text_column: str) -> Tuple[int, int]:
@@ -91,4 +94,23 @@ def predict_text(model_name: str, text: str) -> Tuple[int, float | None]:
         proba = float(np.max(probs))
 
     return label, proba
+
+
+def save_model(model_name: str, dest_path: str | None = None) -> str:
+    if model_name not in STATE.models:
+        raise RuntimeError(f"Model '{model_name}' not trained. Train it first.")
+    pipe = STATE.models[model_name]
+    path = Path(dest_path) if dest_path else Path("models") / f"latest_{model_name}.joblib"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(pipe, path)
+    return str(path)
+
+
+def load_model(model_name: str, src_path: str) -> str:
+    path = Path(src_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Model file not found: {src_path}")
+    pipe = joblib.load(path)
+    STATE.models[model_name] = pipe
+    return str(path)
 

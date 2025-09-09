@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Envs
+.env
+.venv/
+venv/
+
+# Data & models (keep sample only)
+data/*.csv
+!data/sample.csv
+models/
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+

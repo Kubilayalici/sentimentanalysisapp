@@ -1,0 +1,17 @@
+data:
+  csv_path: data/amazon_reviews_labeled.csv
+  text_column: text
+  label_column: label
+
+train:
+  test_size: 0.2
+  random_state: 42
+
+features:
+  tfidf:
+    max_features: 20000
+    ngram_range: [1, 2]
+    use_stopwords: false
+
+model:
+  name: logreg  # one of: logreg, rf, knn
