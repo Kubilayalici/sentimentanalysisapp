@@ -1,12 +1,11 @@
 # Dataset
 
-- Source: Provide your CSV path or data source here.
-- Schema:
-  - `text` (string): Input text for sentiment.
-  - `label` (int, 0/1): Binary target (0=negative, 1=positive).
-- Encoding: UTF-8. Ensure your CSV is saved as UTF-8.
-- Splits: Train/test split is configurable in `config.yaml`.
+- `data/sample.csv`: 48 short Turkish product reviews (24 positive, 24 negative) written for this repo to test the app end to end. It is far too small to judge model quality.
+- For real use, train on a labelled review set such as e-commerce reviews with star ratings. `scripts/prepare_labels.py` turns a rating column into a 0/1 label (>= 4 positive, <= 2 negative, optional `--drop-neutral`).
 
-Notes
-- Keep personally identifiable information (PII) out of the dataset.
-- Document any cleaning steps or filtering you perform.
+Schema:
+
+- `text` (string): review text
+- `label` (int): 1 = positive, 0 = negative
+
+The file must be UTF-8. Remove names, phone numbers and other personal data before training.

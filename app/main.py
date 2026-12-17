@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 import io
+from pathlib import Path
 import matplotlib
 # Use non-interactive backend for server environments
 matplotlib.use("Agg")
@@ -35,6 +36,9 @@ from .services import (
 
 app = FastAPI(title="Sentiment Analysis App", version="1.0")
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+STATIC_DIR = BASE_DIR / "static"
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -42,13 +46,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
 def index():
-    with open("static/index.html", "r", encoding="utf-8") as f:
-        return f.read()
+    return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")
